@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { profileData } from '../data/portfolioData'
 import { SectionHeader } from './SectionHeader'
 import { 
@@ -15,6 +15,29 @@ import {
 import { GmailIcon, GithubIcon } from './SocialIcons'
 import confetti from 'canvas-confetti'
 
+const COOLDOWN_MS = 60_000
+const MIN_FILL_TIME_MS = 2_000
+const COOLDOWN_STORAGE_KEY = 'portfolio_contact_last_sent'
+
+const stripControlChars = (value: string, allowNewlines = false): string => {
+  let result = ''
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    const isNewlineOrTab = code === 9 || code === 10 || code === 13
+    if (code === 127 || (code < 32 && !(allowNewlines && isNewlineOrTab))) {
+      result += allowNewlines ? '' : ' '
+    } else if (!allowNewlines && isNewlineOrTab) {
+      result += ' '
+    } else {
+      result += value[i]
+    }
+  }
+  return result
+}
+
+const sanitizeSingleLine = (value: string): string =>
+  stripControlChars(value, false).replace(/\s+/g, ' ').trim()
+
 export const Contact: React.FC = () => {
   const [copiedField, setCopiedField] = useState<string | null>(null)
   const [formData, setFormData] = useState({
@@ -23,8 +46,14 @@ export const Contact: React.FC = () => {
     subject: '',
     message: ''
   })
+  const [botcheck, setBotcheck] = useState(false)
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
+  const formLoadedAtRef = useRef<number>(0)
+
+  useEffect(() => {
+    formLoadedAtRef.current = Date.now()
+  }, [])
 
   const handleCopy = (text: string, fieldName: string) => {
     if (navigator?.clipboard?.writeText) {
@@ -36,18 +65,69 @@ export const Contact: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+
+    // Honeypot trap: silently block automated bots that check hidden fields
+    if (botcheck) {
+      setStatus('error')
+      setErrorMessage('Verification failed. Please refresh the page and try again.')
+      return
+    }
+
+    // Timing check to deter instant automated submissions
+    if (formLoadedAtRef.current > 0 && Date.now() - formLoadedAtRef.current < MIN_FILL_TIME_MS) {
+      setStatus('error')
+      setErrorMessage('Please take a moment to review your message before submitting.')
+      return
+    }
+
+    // Client-side rate limiting / cooldown check
+    try {
+      const lastSent = Number(localStorage.getItem(COOLDOWN_STORAGE_KEY) || '0')
+      const elapsed = Date.now() - lastSent
+      if (lastSent > 0 && elapsed < COOLDOWN_MS) {
+        const waitSeconds = Math.ceil((COOLDOWN_MS - elapsed) / 1000)
+        setStatus('error')
+        setErrorMessage(`Please wait ${waitSeconds}s before sending another message.`)
+        return
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing modes
+    }
+
+    const cleanName = sanitizeSingleLine(formData.name)
+    const cleanEmail = sanitizeSingleLine(formData.email)
+    const cleanSubject = sanitizeSingleLine(formData.subject)
+    const cleanMessage = stripControlChars(formData.message, true).trim()
+
+    if (!cleanName || !cleanEmail || !cleanMessage) {
       setStatus('error')
       setErrorMessage('Please fill in your Name, Email, and Message.')
       return
     }
 
-    // Basic email format check
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(formData.email.trim())) {
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      setStatus('error')
+      setErrorMessage('Name must be between 2 and 100 characters.')
+      return
+    }
+
+    // Strict email format & length check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+    if (cleanEmail.length > 150 || !emailRegex.test(cleanEmail)) {
       setStatus('error')
       setErrorMessage('Please enter a valid email address.')
+      return
+    }
+
+    if (cleanSubject.length > 150) {
+      setStatus('error')
+      setErrorMessage('Subject must not exceed 150 characters.')
+      return
+    }
+
+    if (cleanMessage.length < 10 || cleanMessage.length > 2000) {
+      setStatus('error')
+      setErrorMessage('Message must be between 10 and 2000 characters.')
       return
     }
 
@@ -63,18 +143,23 @@ export const Contact: React.FC = () => {
         },
         body: JSON.stringify({
           access_key: import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '4f8ed5c4-dd88-4bc4-8d23-b9a570391f9d',
-          name: formData.name.trim(),
-          email: formData.email.trim(),
-          subject: formData.subject.trim() || `New Portfolio Message from ${formData.name.trim()}`,
-          message: formData.message.trim(),
-          from_name: `${formData.name.trim()} (Portfolio Contact)`,
-          botcheck: ''
+          name: cleanName,
+          email: cleanEmail,
+          subject: cleanSubject || `New Portfolio Message from ${cleanName}`,
+          message: cleanMessage,
+          from_name: `${cleanName} (Portfolio Contact)`,
+          botcheck
         })
       })
 
       const data = await response.json()
 
       if (data.success) {
+        try {
+          localStorage.setItem(COOLDOWN_STORAGE_KEY, String(Date.now()))
+        } catch {
+          // Ignore storage access errors
+        }
         setStatus('success')
         confetti({
           particleCount: 80,
@@ -274,6 +359,18 @@ export const Contact: React.FC = () => {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Honeypot anti-spam trap (hidden from real users, attracts automated bots) */}
+                <input
+                  type="checkbox"
+                  name="botcheck"
+                  checked={botcheck}
+                  onChange={(e) => setBotcheck(e.target.checked)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-mono font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-300 mb-2">
@@ -284,6 +381,8 @@ export const Contact: React.FC = () => {
                       placeholder="John Doe"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      minLength={2}
+                      maxLength={100}
                       required
                       className="w-full px-4 py-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 text-base sm:text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white transition-all font-mono shadow-2xs"
                     />
@@ -298,6 +397,7 @@ export const Contact: React.FC = () => {
                       placeholder="john@example.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      maxLength={150}
                       required
                       className="w-full px-4 py-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 text-base sm:text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white transition-all font-mono shadow-2xs"
                     />
@@ -313,19 +413,27 @@ export const Contact: React.FC = () => {
                     placeholder="Project collaboration, Mobile app development..."
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    maxLength={150}
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 text-base sm:text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white transition-all font-mono shadow-2xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-300 mb-2">
-                    Your Message *
-                  </label>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-xs font-mono font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-300">
+                      Your Message *
+                    </label>
+                    <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                      {formData.message.length}/2000
+                    </span>
+                  </div>
                   <textarea
                     rows={4}
                     placeholder="Tell me about your project, timeline, or requirements..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    minLength={10}
+                    maxLength={2000}
                     required
                     className="w-full px-4 py-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 text-base sm:text-sm focus:outline-none focus:border-black dark:focus:border-white focus:ring-1 focus:ring-black dark:focus:ring-white transition-all resize-none font-mono shadow-2xs"
                   />
