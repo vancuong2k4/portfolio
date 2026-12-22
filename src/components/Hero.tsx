@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { profileData } from '../data/portfolioData'
 import { 
   ArrowRight, 
-  FileDown, 
+  FileText, 
   Phone, 
   Layers, 
   Zap,
@@ -10,9 +10,12 @@ import {
   ShieldCheck
 } from 'lucide-react'
 import { GithubIcon, GmailIcon } from './SocialIcons'
-import confetti from 'canvas-confetti'
 
-export const Hero: React.FC = () => {
+interface HeroProps {
+  onOpenCV: () => void
+}
+
+export const Hero: React.FC<HeroProps> = ({ onOpenCV }) => {
   const [titleIndex, setTitleIndex] = useState(0)
   const [displayText, setDisplayText] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
@@ -61,15 +64,6 @@ export const Hero: React.FC = () => {
   const handleMouseLeave = () => {
     if (animFrameId.current) cancelAnimationFrame(animFrameId.current)
     setMouseOffset({ x: 0, y: 0 })
-  }
-
-  const handleDownloadCV = () => {
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#ffffff', '#a1a1aa', '#52525b', '#000000']
-    })
   }
 
   return (
@@ -180,15 +174,14 @@ export const Hero: React.FC = () => {
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </a>
 
-              <a
-                href={profileData.cvUrl}
-                download="Tran-Van-Cuong-CV.pdf"
-                onClick={handleDownloadCV}
+              <button
+                type="button"
+                onClick={onOpenCV}
                 className="flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 sm:px-6 rounded-xl font-bold text-sm text-zinc-900 dark:text-zinc-200 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700/80 shadow-sm transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0 text-center"
               >
-                <FileDown className="w-4 h-4 stroke-[2]" />
-                <span>Download Resume</span>
-              </a>
+                <FileText className="w-4 h-4 stroke-[2]" />
+                <span>View &amp; Download CV</span>
+              </button>
 
               <a
                 href="#contact"

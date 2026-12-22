@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { profileData } from '../data/portfolioData'
-import { Sun, Moon, Menu, X, FileDown } from 'lucide-react'
-import confetti from 'canvas-confetti'
+import { Sun, Moon, Menu, X, FileText } from 'lucide-react'
 
 interface NavItem {
   name: string
@@ -18,7 +16,11 @@ const navItems: NavItem[] = [
   { name: 'Contact', href: '#contact' },
 ]
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  onOpenCV: () => void
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onOpenCV }) => {
   const { theme, toggleTheme } = useTheme()
   const [activeSection, setActiveSection] = useState('home')
   const [isScrolled, setIsScrolled] = useState(false)
@@ -63,15 +65,6 @@ export const Navbar: React.FC = () => {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
-
-  const handleDownloadCV = () => {
-    confetti({
-      particleCount: 70,
-      spread: 60,
-      origin: { y: 0.2 },
-      colors: ['#ffffff', '#a1a1aa', '#71717a', '#000000']
-    })
-  }
 
   return (
     <header
@@ -171,16 +164,15 @@ export const Navbar: React.FC = () => {
             )}
           </button>
 
-          {/* Resume Download Button - Sleek Liquid Pill */}
-          <a
-            href={profileData.cvUrl}
-            download="Tran-Van-Cuong-CV.pdf"
-            onClick={handleDownloadCV}
+          {/* Resume Preview & Download Button - Sleek Liquid Pill */}
+          <button
+            type="button"
+            onClick={onOpenCV}
             className="group flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold rounded-full text-white dark:text-zinc-950 bg-black dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-sm transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,0,0,0.15)] dark:hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-95 cursor-pointer"
           >
-            <FileDown className="w-3.5 h-3.5 stroke-[2.5] group-hover:-translate-y-0.5 transition-transform" />
-            <span>Download CV</span>
-          </a>
+            <FileText className="w-3.5 h-3.5 stroke-[2.5] group-hover:-translate-y-0.5 transition-transform" />
+            <span>View CV</span>
+          </button>
         </div>
 
         {/* Mobile & Tablet Controls */}
@@ -235,18 +227,17 @@ export const Navbar: React.FC = () => {
             )
           })}
           <div className="pt-2 mt-1 border-t border-zinc-200 dark:border-zinc-800">
-            <a
-              href={profileData.cvUrl}
-              download="Tran-Van-Cuong-CV.pdf"
+            <button
+              type="button"
               onClick={() => {
                 setIsMobileMenuOpen(false)
-                handleDownloadCV()
+                onOpenCV()
               }}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-full text-xs font-bold text-white dark:text-black bg-black dark:bg-white shadow-sm cursor-pointer active:scale-95 transition-transform"
             >
-              <FileDown className="w-4 h-4 stroke-[2.5]" />
-              <span>Download Resume</span>
-            </a>
+              <FileText className="w-4 h-4 stroke-[2.5]" />
+              <span>View &amp; Download CV</span>
+            </button>
           </div>
         </div>
       </div>
