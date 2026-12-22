@@ -180,13 +180,15 @@ export const Hero: React.FC = () => {
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </a>
 
-              <button
+              <a
+                href={profileData.cvUrl}
+                download="Tran-Van-Cuong-CV.pdf"
                 onClick={handleDownloadCV}
                 className="flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 sm:px-6 rounded-xl font-bold text-sm text-zinc-900 dark:text-zinc-200 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700/80 shadow-sm transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0 text-center"
               >
                 <FileDown className="w-4 h-4 stroke-[2]" />
                 <span>Download Resume</span>
-              </button>
+              </a>
 
               <a
                 href="#contact"

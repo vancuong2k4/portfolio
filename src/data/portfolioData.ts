@@ -22,7 +22,7 @@ export const profileData: Profile = {
   email: "cuongtran190404@gmail.com",
   phone: "0326570425",
   github: "https://github.com/vancuong2k4",
-  cvUrl: "#resume",
+  cvUrl: "/Tran-Van-Cuong-CV.pdf",
   stats: {
     yearsExperience: 1,
     projectsCompleted: 6,
@@ -268,7 +268,7 @@ export const experiencesData: Experience[] = [
     type: "Academic",
     description: "Began university IT degree coursework, mastering computer science fundamentals, data structures, algorithms, and collaborating on academic software solutions.",
     achievements: [
-      "Maintained top-tier academic standing with a 3.1+ GPA, earning the university's Outstanding Student Scholarship for academic year 2022-2023.",
+      "Maintained strong academic standing, earning the university's Outstanding Student Scholarship for academic year 2022-2023.",
       "Spearheaded research and initial development of the Smart Classroom Management System featuring multi-tier anti-cheat attendance (Dynamic QR + GPS).",
       "Led team programming assignments, implementing modular OOP architectures and establishing Git version control best practices for group projects."
     ],
@@ -285,7 +285,6 @@ export const educationData: Education[] = [
     location: "Ho Chi Minh City, Vietnam",
     description: "Undergraduate Program (Class of 2022 - 2026). Specializing in Web & Software Development, Data Structures & Algorithms, and Cloud-native Architectures.",
     achievements: [
-      "GPA: 3.1 / 4.0",
       "Outstanding Student Scholarship 2022-2023",
       "Capstone Project: Smart Classroom Attendance & Real-Time Monitoring System"
     ]

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useTheme } from '../context/ThemeContext'
+import { profileData } from '../data/portfolioData'
 import { Sun, Moon, Menu, X, FileDown } from 'lucide-react'
 import confetti from 'canvas-confetti'
 
@@ -70,7 +71,6 @@ export const Navbar: React.FC = () => {
       origin: { y: 0.2 },
       colors: ['#ffffff', '#a1a1aa', '#71717a', '#000000']
     })
-    window.open('#contact', '_self')
   }
 
   return (
@@ -172,13 +172,15 @@ export const Navbar: React.FC = () => {
           </button>
 
           {/* Resume Download Button - Sleek Liquid Pill */}
-          <button
+          <a
+            href={profileData.cvUrl}
+            download="Tran-Van-Cuong-CV.pdf"
             onClick={handleDownloadCV}
             className="group flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold rounded-full text-white dark:text-zinc-950 bg-black dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-sm transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,0,0,0.15)] dark:hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-95 cursor-pointer"
           >
             <FileDown className="w-3.5 h-3.5 stroke-[2.5] group-hover:-translate-y-0.5 transition-transform" />
             <span>Download CV</span>
-          </button>
+          </a>
         </div>
 
         {/* Mobile & Tablet Controls */}
@@ -233,7 +235,9 @@ export const Navbar: React.FC = () => {
             )
           })}
           <div className="pt-2 mt-1 border-t border-zinc-200 dark:border-zinc-800">
-            <button
+            <a
+              href={profileData.cvUrl}
+              download="Tran-Van-Cuong-CV.pdf"
               onClick={() => {
                 setIsMobileMenuOpen(false)
                 handleDownloadCV()
@@ -242,7 +246,7 @@ export const Navbar: React.FC = () => {
             >
               <FileDown className="w-4 h-4 stroke-[2.5]" />
               <span>Download Resume</span>
-            </button>
+            </a>
           </div>
         </div>
       </div>
